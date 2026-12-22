@@ -15,9 +15,36 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unzip Android15Sim-iOS
+      - name: Prepare Assets.xcassets
         run: |
-          unzip -o Android15Sim-iOS.zip
+          mkdir -p Assets.xcassets/AppIcon.appiconset
+          if [ -f AppIcon-1024.png ]; then
+            cp AppIcon-1024.png Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png
+          fi
+          cat <<'EOF' > Assets.xcassets/Contents.json
+          {
+            "info" : {
+              "author" : "xcode",
+              "version" : 1
+            }
+          }
+          EOF
+          cat <<'EOF' > Assets.xcassets/AppIcon.appiconset/Contents.json
+          {
+            "images" : [
+              {
+                "filename" : "AppIcon-1024.png",
+                "idiom" : "universal",
+                "platform" : "ios",
+                "size" : "1024x1024"
+              }
+            ],
+            "info" : {
+              "author" : "xcode",
+              "version" : 1
+            }
+          }
+          EOF
 
       - name: Select latest Xcode
         run: |
@@ -32,12 +59,10 @@ jobs:
           xcodegen --version
 
       - name: Generate Xcode project
-        working-directory: Android15Sim-iOS
         run: |
           xcodegen generate --spec project.yml
 
       - name: Build unsigned Release app
-        working-directory: Android15Sim-iOS
         run: |
           xcodebuild \
             -project Android15Sim.xcodeproj \
@@ -52,7 +77,6 @@ jobs:
             build
 
       - name: Package Payload into unsigned IPA
-        working-directory: Android15Sim-iOS
         run: |
           APP_PATH="build/Build/Products/Release-iphoneos/Android15Sim.app"
           if [ ! -d "$APP_PATH" ]; then
@@ -69,5 +93,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Android15Sim-unsigned-ipa
-          path: Android15Sim-iOS/Android15Sim-unsigned.ipa
+          path: Android15Sim-unsigned.ipa
           retention-days: 30
